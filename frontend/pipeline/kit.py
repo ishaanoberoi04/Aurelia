@@ -112,12 +112,12 @@ def kitchen(dx=0, front='walnut', stone='travertine'):
         tube(fillet([(4.85, 8.80, .9), (4.85, 8.80, 1.27), (4.85, 8.56, 1.27), (4.85, 8.56, 1.17)], .11, 8), .011, 'brass', 12); cyl(4.85, 8.80, .9, .925, .022, 'brass', 20); vase('ceramic_vase_04', 2.95, 8.55, .9, .26); books(3.5, 8.6, .9, 41, 2)
         for i in range(3): box(2.25+i*.02, 10.30+i*.012, .892, 2.5+i*.03, 10.315+i*.012, 1.26-i*.04, front, .004)
         for x in (3.1, 4.1, 5.1):
-            with Group() as g:
+            with Group() as stool:
                 lathe([(0,.62),(.17,.62),(.195,.64),(.2,.67),(.17,.69),(0,.695)], 'boucle', n=32, smooth=180); P = []
                 for t in np.linspace(-1.5, 1.5, 25): k = abs(t)/1.5; P.append([(r*math.cos(t), r*math.sin(t), zz) for r, zz in rsec(.185, .225, .66, .90-.12*k*k, .02, 5)])
                 grid(P, 'boucle', closed_u=True, smooth=180); ang = np.linspace(0, 2*np.pi, 32, endpoint=False); tube([(.175*math.cos(t), .175*math.sin(t), .22) for t in ang], .007, 'bronze', 8, True)
                 for k in (.78, 2.36, -.78, -2.36): tube([(.13*math.cos(k), .13*math.sin(k), .62), (.2*math.cos(k), .2*math.sin(k), 0)], .011, 'bronze', 8)
-            move(g.o, x, 7.72, rz=-math.pi/2)
+            move(stool.o, x, 7.72, rz=-math.pi/2)
     return move(g.o, dx)
 def tub(dx=0, dy=0, m='travertine'):
     with Group() as g:
@@ -169,8 +169,8 @@ def bed(dx=0, dy=0, rz=0, head='boucle', accent='velvet', wood='walnut', bench=T
     with Group() as g:
         box(7.55, by-.98, .10, 9.68, by+.98, .34, 'linen', .05, 4); box(7.7, by-.85, 0.02, 9.55, by+.85, .1, 'dark')
         box(7.49, by-1.02, .1, 7.60, by+1.02, 1.12, head, .045, 5); mattress = box(7.62, by-.93, .34, 9.63, by+.93, .60, 'linen', .07, 5)
-        for i, (dy, x, tilt, w, h, m) in enumerate(((-.47,7.80,62,.74,.50,'linen'), (.47,7.80,62,.74,.50,'linen'), (-.46,7.98,54,.68,.46,'linen'), (.46,7.98,54,.68,.46,'linen'), (0,8.16,52,.55,.34,accent))):
-            cushion(w, h, .20, m, (x, by+dy, .62+h*.42), (math.radians(tilt), 0, math.pi/2), puff=.45, seed=50+i, res=18)
+        for i, (off, x, tilt, w, h, m) in enumerate(((-.47,7.80,62,.74,.50,'linen'), (.47,7.80,62,.74,.50,'linen'), (-.46,7.98,54,.68,.46,'linen'), (.46,7.98,54,.68,.46,'linen'), (0,8.16,52,.55,.34,accent))):
+            cushion(w, h, .20, m, (x, by+off, .62+h*.42), (math.radians(tilt), 0, math.pi/2), puff=.45, seed=50+i, res=18)
         for s in (-1, 1):
             c = by + s*1.36; box(7.49, c-.29, .34, 7.92, c+.29, .52, wood, .006); box(7.915, c-.27, .428, 7.924, c+.27, .432, 'dark'); dome_lamp(7.68, c, .52)
             box(7.52, c-.27, .325, 7.54, c+.27, .335, 'glow_strip')

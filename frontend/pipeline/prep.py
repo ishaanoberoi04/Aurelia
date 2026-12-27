@@ -1,7 +1,7 @@
-"""Lightmap atlas + GLB export for the suite. usage: prep.py <suite.blend> <work dir>"""
+"""Lightmap atlas + GLB export for one layout. usage: prep.py <room|suite|penthouse .blend> <work dir>; writes ready.blend and <layout>.glb"""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
-SRC, OUT = sys.argv[1], sys.argv[2]
+SRC, OUT = sys.argv[1], sys.argv[2]; NAME = os.path.basename(SRC).split('.')[0]; os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=SRC); G = {}
 for o in bpy.data.objects: G.setdefault(o['g'], []).append(o)
 for o in G['static'] + G['ceiling'] + G['glass'] + G['caps']: world_uv(o)
@@ -31,4 +31,4 @@ def keep(k, name):
 out = [keep(0, 'interior'), keep(1, 'ceiling'), g, c, x, p]; [bpy.data.objects.remove(o) for o in (e, b)]
 for o in out:
     used = sorted({q.material_index for q in o.data.polygons}); print(o.name, tris(o), [o.data.materials[i].name for i in used])
-export(f'{OUT}/suite.glb', out); print(os.path.getsize(f'{OUT}/suite.glb')//1024, 'KB')
+export(f'{OUT}/{NAME}.glb', out); print(os.path.getsize(f'{OUT}/{NAME}.glb')//1024, 'KB')
