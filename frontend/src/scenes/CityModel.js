@@ -1,6 +1,7 @@
-import { Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D } from 'three'
+import { BufferGeometry, Group, InstancedBufferAttribute, InstancedMesh, Mesh, MeshStandardMaterial, Object3D } from 'three'
 import { loadModel, loadTexture } from '../utils/loaders'
 import { createMaterial, extend } from '../materials/library'
+import { REFLECT_LAYER } from './dimensions'
 
 const NIGHT = { pale: .55, copper: .5, city: .42, quay: .22, bronze: .3, ground: .02 }
 export async function createCity(quality) {
@@ -9,7 +10,7 @@ export async function createCity(quality) {
   await Promise.all(meshes.map(async o => {
     const name = o.material.name.split('.')[0]
     const m = name === 'city' ? await cityMaterial() : await createMaterial(name, { night: NIGHT[name] || 0, facade: name === 'pale' })
-    o.updateWorldMatrix(true, false); const g = o.geometry.clone().applyMatrix4(o.matrixWorld), mesh = new Mesh(g, m); mesh.frustumCulled = false; mats.push(m); root.add(mesh)
+    o.updateWorldMatrix(true, false); const g = o.geometry.clone().applyMatrix4(o.matrixWorld), mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.layers.enable(REFLECT_LAYER); mats.push(m); root.add(mesh)
   }))
   // Lime trees along both embankments share the terrace-tree geometry.
   const trees = await loadModel('foliage'), line = [], d = new Object3D()
@@ -19,7 +20,7 @@ export async function createCity(quality) {
   return { root, materials: mats, plant(leaf) {
     trees.children.find(n => n.name === 'tree0')?.traverse(o => {
       if (!o.isMesh || !o.material.name.startsWith('leaf')) return
-      const m = new InstancedMesh(o.geometry, leaf, line.length); line.forEach(([x, z, k, i], q) => { d.position.set(x, .3, z); d.rotation.y = i * 2.4; d.scale.setScalar(k); d.updateMatrix(); m.setMatrixAt(q, d.matrix) }); m.frustumCulled = false; root.add(m)
+      const m = new InstancedMesh(new BufferGeometry().copy(o.geometry).setAttribute('level', new InstancedBufferAttribute(new Uint8Array(line.length * 4), 4)), leaf, line.length); line.forEach(([x, z, k, i], q) => { d.position.set(x, .3, z); d.rotation.y = i * 2.4; d.scale.setScalar(k); d.updateMatrix(); m.setMatrixAt(q, d.matrix) }); m.frustumCulled = false; m.renderOrder = 1; root.add(m)
     })
   }, lights(l) { for (const m of mats) if (m.userData.glow) m.emissiveIntensity = m.userData.glow * l }, dispose() { root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } }) } }
 }

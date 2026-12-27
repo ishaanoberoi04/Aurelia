@@ -148,7 +148,32 @@ def deck():
     m = normal(gap * .8, 4.) * 2 - 1 + (N[sy, sx] * 2 - 1) * [.6, .6, 0]; m /= np.linalg.norm(m, axis=2, keepdims=True)
     save(c, 'deck_map'); save(m * .5 + .5, 'deck_nor'); save(arm(.3 + .7 * gap, .58 + (R[sy, sx] - R.mean()) * .6), 'deck_arm')
 
-jobs = dict(clouds=clouds, deck=deck, herringbone=herringbone, travertine=travertine, bronze=metal, art=art, city=city, water=water) | {a[1]: (lambda a=a: recolour(*a[:4], **a[4])) for a in [
+def oak():
+    """Wide straight boards of pale oak, two staggered lengths per row."""
+    S, n = 1024, 12
+    D, N, R = load('oak_veneer_01','Diffuse',S), load('oak_veneer_01','nor_gl',S), load('oak_veneer_01','Rough',S,True)
+    if np.abs(np.diff(D.mean(2), axis=0)).mean() < np.abs(np.diff(D.mean(2), axis=1)).mean(): D, R = D.transpose(1,0,2), R.T; N = N.transpose(1,0,2)[..., [1,0,2]]
+    y, x = np.mgrid[0:S, 0:S].astype(np.float32); b = (y * n / S).astype(int); f = y * n / S - b
+    r = np.random.default_rng(14); off = r.random(n)[b]; u = (x / S + off) % 1; e = (u > .54).astype(int); q = r.random((n, 2, 3))[b, e]
+    sx = ((u * .5 + q[..., 0]) % 1 * (S - 1)).astype(int); sy = ((f * .16 + q[..., 1]) % 1 * (S - 1)).astype(int); c = D[sy, sx]; c = c / D.mean((0, 1))
+    end = np.minimum(np.minimum(u, np.abs(u - .54)), 1 - u) * S; gap = smooth(0, 2.2, np.minimum(np.minimum(f, 1 - f) * S / n, end))
+    c = srgb('#b8956b') * (1 + (c - 1) * .8) * (.87 + .26 * q[..., 2:3]) * (.42 + .58 * gap[..., None])
+    m = normal(gap * .6, 4.) * 2 - 1 + (N[sy, sx] * 2 - 1) * [.6, .6, 0]; m /= np.linalg.norm(m, axis=2, keepdims=True)
+    save(c, 'oak_map'); save(m * .5 + .5, 'oak_nor'); save(arm(.4 + .6 * gap, .46 + (R[sy, sx] - R.mean()) * .7 + (1 - gap) * .3), 'oak_arm')
+
+def veined(name, base, cloud, vein, gold, rough, seed, width, strength):
+    """Polished marble: soft clouding under veins that drift across the slab, fade out and return. Tileable."""
+    S = 2048; y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S; warp, fine = noise(S, seed, hi=60, slope=1.75), noise(S, seed+1, hi=700, slope=.9); jag = noise(S, seed+2, lo=20, hi=260, slope=1.3)
+    haze = smooth(-1.2, 1.8, noise(S, seed+3, 1.4, .9, hi=9)); v = np.zeros((S, S), np.float32); warmth = smooth(-.4, 1.4, noise(S, seed+4, hi=5))
+    for i, (kx, ky, bend, w, k) in enumerate(((1, 2, 1.5, 1., 1.), (2, 1, 1.9, .6, .7), (3, 5, 2.4, .3, .5), (5, 3, 2.6, .25, .45))):
+        p = np.pi * 2 * (kx * x + ky * y) + warp * bend * (1 if i % 2 else -1) + noise(S, seed+10+i, hi=16, slope=1.5) * bend * .5 + jag * .05
+        c = np.sin(p); d = np.abs(c) / np.maximum(np.hypot(*np.gradient(c)), 1e-3); f = smooth(.05, 1.5, noise(S, seed+20+i, hi=8, slope=1.1))      # distance to the vein in pixels, and where it shows
+        v = np.maximum(v, k * f * np.maximum(np.exp(-d / (width * w * (.4 + 1.8 * f))), .34 * np.exp(-d / (width * w * 14))))
+    v = np.clip(v, 0, 1)[..., None] * strength; c = srgb(base) * (1 - haze[..., None] * .5) + srgb(cloud) * haze[..., None] * .5; g = warmth[..., None] * .5
+    c = (c * (1 - v) + (srgb(vein) * (1 - g) + srgb(gold) * g) * v) * (1 + fine[..., None] * .008)
+    save(c, name + '_map'); save(normal(fine * .004, 1.), name + '_nor'); save(arm(np.ones((S, S)), np.clip(rough + fine * .008 + v[..., 0] * .05, .04, 1)), name + '_arm')
+
+jobs = dict(oak=oak, marble=lambda: veined('marble', '#efebe4', '#ddd8cf', '#8b8781', '#b39a72', .16, 60, 3.2, .8), nero=lambda: veined('nero', '#211f1d', '#2f2b27', '#d9cfbf', '#b08a56', .12, 80, 1.5, .75), clouds=clouds, deck=deck, herringbone=herringbone, travertine=travertine, bronze=metal, art=art, city=city, water=water) | {a[1]: (lambda a=a: recolour(*a[:4], **a[4])) for a in [
     ('american_walnut_veneer','walnut','#6b4530',.50,dict(contrast=1.0,sat=.35)),
     ('white_plaster_02','plaster','#ece3d5',.90,dict(contrast=.35,nstr=.5)),
     ('wool_boucle','boucle','#e6dccb',.95,dict(contrast=.0,nstr=1.25)),

@@ -1,4 +1,4 @@
-"""The tower: a suite bay repeated 50 times, ten façade modules (five storeys by two mirrored tiers), podium, roof and island.
+"""The tower: guest bays repeated up the building, fifteen façade modules (five storeys by two mirrored tiers and a crown), podium, roof and island.
 usage: python tower.py <out.blend> <out planting.json>"""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
@@ -78,21 +78,32 @@ def glazing(ax, ay, bx, by, z, h, n, nx, ny, curtains=.4, room=True, seed=0, dep
 
 def stonepier(x, y, w=.55, d=.55): box(x-w/2, y-d/2, -.35, x+w/2, y+d/2, FH-.35, 'stone')
 
-# ------------------------------------------------ suite bay (removed for the floor whose suite is opened)
-with part('bay'):
-    box(BX-.1, Y0-2.2, -.36, X1, BY+.2, -.03, 'stone'); obj('deck', [(BX-.1, Y0-2.2, -.02), (X1, Y0-2.2, -.02), (X1, Y0, -.02), (BX-.1, Y0, -.02)], [(0,1,2,3)], 'travertine')
-    obj('led', [(BX, Y0-2.13, -.365), (X1-.05, Y0-2.13, -.365), (X1-.05, Y0-2.08, -.365), (BX, Y0-2.08, -.365)], [(3,2,1,0)], 'glow_led')
-    glazing(BX+.1, Y0, BX+7.35, Y0, 0, H, 4, 0, -1, .5, seed=5); glazing(BX+7.45, Y0, X1, Y0, 0, H, 3, 0, -1, .5, seed=6); glazing(X1, Y0+.05, X1, Y0+5.8, 0, H, 3, 1, 0, .4, room=False, seed=7); glazing(X1, Y0+5.95, X1, Y0+8.95, 0, H, 2, 1, 0, .3, room=False, seed=8)
-    box(X1-.1, Y0+8.95, -.03, X1+.05, BY+.1, H+.3, 'stone'); box(BX-.1, Y0+.06, 0, BX+.1, BY, H, 'room_wall')
-    rail([(BX, Y0-2.13), (X1-.06, Y0-2.13), (X1-.06, Y0)], 0, 1.075)
-    planter(BX+.2, Y0-2.06, BX+3.4, Y0-1.64, 0, .46, .9); planter(BX+9.4, Y0-2.06, BX+12.6, Y0-1.64, 0, .46, .9)
+# ------------------------------------------------ guest bays, removed for the floor whose rooms are opened
+# bayl: one room wide (floors 1-10 open only this half). bayr: the corner half of a suite. crown: the whole penthouse front, floors 46-50.
+BC, BM = 5.8, BX+7.35
+def guest(x0, x1, left):
+    box(x0-.1*left, Y0-2.2, -.36, x1, BY+.2, -.03, 'stone'); obj('deck', [(x0-.1*left, Y0-2.2, -.02), (x1, Y0-2.2, -.02), (x1, Y0, -.02), (x0-.1*left, Y0, -.02)], [(0,1,2,3)], 'travertine')
+    e = .05*(x1 == X1); obj('led', [(x0, Y0-2.13, -.365), (x1-e, Y0-2.13, -.365), (x1-e, Y0-2.08, -.365), (x0, Y0-2.08, -.365)], [(3,2,1,0)], 'glow_led')
+    if x1 == X1: rail([(x0, Y0-2.13), (X1-.06, Y0-2.13), (X1-.06, Y0)], 0, 1.075)
+    else: rail([(x0, Y0-2.13), (x1, Y0-2.13)], 0, 1.075)
+def corner():
+    glazing(X1, Y0+.05, X1, Y0+5.8, 0, H, 3, 1, 0, .4, room=False, seed=7); glazing(X1, Y0+5.95, X1, Y0+8.95, 0, H, 2, 1, 0, .3, room=False, seed=8); box(X1-.1, Y0+8.95, -.03, X1+.05, BY+.1, H+.3, 'stone')
+with part('bayl'):
+    guest(BX, BM, 1); glazing(BX+.1, Y0, BM, Y0, 0, H, 4, 0, -1, .5, seed=5); box(BX-.1, Y0+.06, 0, BX+.1, BY, H, 'room_wall'); planter(BX+.2, Y0-2.06, BX+3.4, Y0-1.64, 0, .46, .9)
+with part('bayr'):
+    guest(BM, X1, 0); glazing(BM+.1, Y0, X1, Y0, 0, H, 3, 0, -1, .5, seed=6); corner(); box(BM, Y0+.06, 0, BM+.1, BY, H, 'room_wall'); planter(BX+9.4, Y0-2.06, BX+12.6, Y0-1.64, 0, .46, .9)
+with part('crown'):
+    guest(BC, X1, 1); corner(); box(BC-.1, Y0+.06, 0, BC+.1, BY, H, 'room_wall')
+    for a, b, n, sd in ((BC+.1, BC+4.7, 3, 41), (BC+4.85, BC+14.3, 5, 42), (BC+14.45, X1, 4, 43)): glazing(a, Y0, b, Y0, 0, H, n, 0, -1, .4, seed=sd)
+    for a, b in ((.3, 3.4), (7.2, 9.6), (18.0, 20.8)): planter(BC+a, Y0-2.06, BC+b, Y0-1.64, 0, .46, 1.0)
 
-# ------------------------------------------------ façade modules: k = storey within a five-floor tier, p = mirrored tier
-def facade(k, p):
-    global R; R = rng(100+k*2+p); z = 0; q = k*7+p
-    box(X0, Y0, -.36, BX-.1, Y1, -.02, 'stone'); box(BX-.1, BY+.2, -.36, X1, Y1, -.02, 'stone')
+# ------------------------------------------------ façade modules: k = storey within a five-floor tier, p = mirrored tier, crown = the top tier, where the penthouse takes over the right wing
+def facade(k, p, crown=False):
+    global R; R = rng(100+k*2+p); z = 0; q = k*7+p; E = (BC if crown else BX)-.1
+    box(X0, Y0, -.36, E, Y1, -.02, 'stone'); box(E, BY+.2, -.36, X1, Y1, -.02, 'stone')
     # front: three bays separated by stone piers and a recessed, bronze-lined centre
-    glazing(X0+.3, Y0, -11.8, Y0, z, H, 6, 0, -1, seed=q); glazing(-11.2, Y0, -2.8, Y0, z, H, 4, 0, -1, seed=q+20); glazing(-2.2, Y0+1.1, 5.2, Y0+1.1, z, H, 3, 0, -1, seed=q+40, depth=3.4); glazing(5.8, Y0, BX-.15, Y0, z, H, 3, 0, -1, seed=q+80)
+    glazing(X0+.3, Y0, -11.8, Y0, z, H, 6, 0, -1, seed=q); glazing(-11.2, Y0, -2.8, Y0, z, H, 4, 0, -1, seed=q+20); glazing(-2.2, Y0+1.1, 5.2, Y0+1.1, z, H, 3, 0, -1, seed=q+40, depth=3.4)
+    if not crown: glazing(5.8, Y0, BX-.15, Y0, z, H, 3, 0, -1, seed=q+80)
     for x in (-11.5, -2.5, 5.5): stonepier(x, Y0+.45, .6, 1.5)
     for x in (-2.25, 5.25): box(x-.06, Y0+.25, 0, x+.06, Y0+1.15, H, 'bronze')
     box(-2.25, Y0, -.40, 5.25, Y0+1.15, -.02, 'stone'); stonepier(X0+.02, Y0+.02, .62, .62); stonepier(X0+.02, Y1, .62, .62); stonepier(X1, Y1, .62, .62)
@@ -117,12 +128,13 @@ def facade(k, p):
         if p == 0:
             garden(-33.5, -24.5, -9, -12, 'f', 6); garden(-34, -13, -26, 3, 'L', 3); garden(17.5, -23.6, 32.4, -20.25, 'f', 3, r=1.5, h=.9, scale=1.25); garden(26, -5.5, 33.2, 13, 'R', 5)
         else:
-            garden(-16, -24.4, 11.5, -17, 'f', 6); garden(-33.4, -8, -26, 14, 'L', 5); garden(27.1, -16.5, 33, -5, 'R', 3, h=.9)
-            garden(21, -23.3, 33.2, -20.25, 'f', 2, r=1.5, h=.9, scale=1.2)
+            garden(-16, -24.4, 5.4 if crown else 11.5, -17, 'f', 5 if crown else 6); garden(-33.4, -8, -26, 14, 'L', 5); garden(27.1, -16.5, 33, -5, 'R', 3, h=.9)
+            if not crown: garden(21, -23.3, 33.2, -20.25, 'f', 2, r=1.5, h=.9, scale=1.2)
     else:
         spans = {1: ((-28.5, -18), (-2.4, 5.4)), 2: ((-22, -11.6), (5.6, 13.6)), 3: ((-28.5, -20.5), (-11, -2.6)), 4: ((-17.5, -11.6), (-2.4, 5.4))}[k]
         for i, (a, b) in enumerate(spans):
             if p and i == 0: a, b = a+3.4, min(-2.6, b+3.4)
+            if crown and b > 5.4: a, b = -2.4, 5.4
             d = 2.1 + .6*((k+i+p) % 2); T(a, Y0-d, b, Y0+.3, r=.7, h=.5, n=4); e = .12
             rail([(a+e, Y0-.1), (a+e, Y0-d+.75), (a+.75, Y0-d+e), (b-.75, Y0-d+e), (b-e, Y0-d+.75), (b-e, Y0-.1)], 0); w = min(b-a-1.6, R.uniform(3, 5.5)); s = a+.8+(b-a-1.6-w)*(i ^ p); planter(s, Y0-d+.3, s+w, Y0-d+.8, 0, .46, 1.0); vines(s, Y0-d, s+w, Y0-d, .05, max(2, round(w/1.1)), 0, -1, 1.0)
         for sx in (-1, 1):
@@ -131,6 +143,7 @@ def facade(k, p):
 for k in range(5):
     for p in range(2):
         with part(f'floor_{k}{p}'): facade(k, p)
+    with part(f'floor_{k}2'): facade(k, 1, True)
 
 # ------------------------------------------------ podium with the restaurant
 R = rng(7)
@@ -200,6 +213,6 @@ T = {}
 for n, L in objs.items():
     for o in L: world_uv(o); [o.data.uv_layers.remove(l) for l in [l for l in o.data.uv_layers if l.name == 'lm']]
     j = join(L, n); T[n] = tris(j)
-print('TRIS', T, 'instanced total', T['bay']*50 + 5*sum(v for q, v in T.items() if q.startswith('floor')))
+print('TRIS', T, 'instanced total', (T['bayl']+T['bayr'])*45 + T['crown']*5 + sum(v*(1 if q[-1] == '2' else 5 if q[-1] == '0' else 4) for q, v in T.items() if q.startswith('floor')))
 print('PLANTS', {n: len(v) for n, v in planting.items()})
 json.dump(planting, open(PLANT, 'w'), separators=(',', ':')); bpy.ops.wm.save_as_mainfile(filepath=OUT)

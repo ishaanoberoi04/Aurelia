@@ -1,4 +1,5 @@
 import { BackSide, BoxGeometry, Color, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
+import { REFLECT_LAYER } from './dimensions'
 
 const fragment = /* glsl */`
 uniform vec3 zenith, horizon, glow, sunDir, sunColor, ground; uniform float sky, sun, disc, probe; uniform sampler2D clouds; varying vec3 vDir;
@@ -28,7 +29,7 @@ export default class SkyDome {
     clouds.wrapS = clouds.wrapT = 1000; clouds.generateMipmaps = true; clouds.minFilter = 1008; clouds.needsUpdate = true
     const uniforms = { zenith: { value: new Color() }, horizon: { value: new Color() }, glow: { value: new Color() }, sunColor: { value: new Color() }, ground: { value: new Color() }, sunDir: { value: new Vector3() }, sky: { value: 1 }, sun: { value: 0 }, disc: { value: 1 }, probe: { value: 0 }, clouds: { value: clouds } }
     this.material = new ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment, side: BackSide, depthWrite: false, fog: false })
-    this.mesh = new Mesh(new SphereGeometry(10, 48, 32), this.material); this.mesh.frustumCulled = false; this.mesh.renderOrder = -10
+    this.mesh = new Mesh(new SphereGeometry(10, 48, 32), this.material); this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; this.mesh.layers.enable(REFLECT_LAYER) // drawn last, only where nothing else is
     this.probeMaterial = this.material.clone(); this.probeMaterial.uniforms.clouds.value = clouds; this.probeMaterial.uniforms.probe.value = 1; this.probeMaterial.uniforms.disc.value = 0
     this.probeScene = new Scene(); this.probeScene.add(new Mesh(new BoxGeometry(20, 20, 20), this.probeMaterial))
     this.pmrem = new PMREMGenerator(renderer); this.size = size; this.target = null

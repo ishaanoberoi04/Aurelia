@@ -13,7 +13,7 @@ with group('static'):
     wall(M_+.15, 5.9, 15.2, 6.05); wall(16.5, 5.9, W-.08, 6.05); door('x', 5.9, 6.05, 15.2, 16.5)
     wall(17.2, 6.05, 17.32, 7.0); wall(17.2, 8.1, 17.32, 10.4); door('y', 17.2, 17.32, 7.0, 8.1)
     # glazing and the solid corner behind the bathroom
-    glaze(.1, G, 3, 'x', .03, -1); glaze(G+.15, M_, 5, 'x', .03, -1, slide=2); glaze(M_+.15, W-.05, 4, 'x', .03, -1); glaze(.03, 5.9, 3, 'y', W-.03, 1); glaze(6.05, 8.95, 2, 'y', W-.03, 1)
+    glaze(.1, G, 3, 'x', .03, -1); glaze(G+.15, M_, 5, 'x', .03, -1, slide=1); glaze(M_+.15, W-.05, 4, 'x', .03, -1); glaze(.03, 5.9, 3, 'y', W-.03, 1); glaze(6.05, 8.95, 2, 'y', W-.03, 1)
     box(W-.1, 8.95, 0, W+.05, D+.1, H, 'stone'); caps.append((W-.1, 8.95, W+.05, D+.1))
     # linings: book-matched marble in the bathrooms, walnut flutes behind the beds
     box(17.32, 10.38, 0, W-.08, 10.4, H, 'marble'); box(17.32, 8.14, 0, 17.34, 10.4, H, 'marble'); box(W-.12, 9.0, 0, W-.1, 10.4, H, 'marble'); box(17.32, 6.05, 0, W-.08, 6.07, H, 'marble'); box(.1, 10.38, 0, G, 10.4, H, 'marble'); box(.1, 6.15, 0, .12, 10.4, H, 'marble'); box(G-.02, 6.15, 0, G, 10.4, H, 'marble')

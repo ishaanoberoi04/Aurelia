@@ -2,7 +2,8 @@
 .stage3d:active{cursor:grabbing!important}
 .stage3d canvas{display:block}
 .live .stage3d{opacity:1;z-index:1}
-.live .facade{display:none}
+.real :is(.tower,.facade){display:none}
+.scenery.real{background:linear-gradient(#0b3a63,#24487a 22%,#51507f 45%,#7d5f7f 62%,#8f6a7c 74%,#3a3542 80%,#17171d)}
 .scenery .arrival,.scenery .pool,.scenery .shade{pointer-events:none}
 .stage:has(.stage3d) .scenery{z-index:0}
 .stage:has(.stage3d) .tour-ui{position:absolute;inset:0;z-index:2;pointer-events:none}
@@ -19,7 +20,7 @@
 .suite-view .base>*{pointer-events:auto}
 .suite-controls{position:absolute;left:50%;translate:-50% 0;bottom:4svh;z-index:2;display:grid;justify-items:center;gap:12px;pointer-events:none}
 .suite-controls>*{pointer-events:auto}
-.suite-controls .viewpoints{position:static;transform:none;width:max-content;max-width:94vw;background:#0b0c0ec7;border-color:#ffffff24;backdrop-filter:blur(14px);gap:0;flex-wrap:nowrap}
+.suite-controls .viewpoints{position:static;transform:none;width:max-content;max-width:94vw;background:#0f1115e0;border-color:#ffffff24;gap:0;flex-wrap:nowrap}
 .suite-controls .viewpoints button{font-size:12px;padding:10px 14px}
 .suite-controls .viewpoints button[aria-pressed=true]{background:#ffcb6b;color:#1d1405;font-weight:600}
 .suite-hint{position:absolute;top:6.2vh;left:50%;translate:-50% 0;display:flex;gap:10px;align-items:center;pointer-events:none;text-shadow:0 1px 6px #000a;letter-spacing:.06em;text-transform:none;font-size:12px}

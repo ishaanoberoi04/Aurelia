@@ -9,7 +9,9 @@ import { stageEnd, roofStop } from './data/views'
 import FloorSelector from './components/FloorSelector/FloorSelector'
 import LoadingScreen from './components/LoadingScreen/LoadingScreen'
 import SuiteView from './components/SuiteView/SuiteView'
+import { kindOf } from './scenes/layouts'
 import { supportsWebGL } from './utils/quality'
+import { glide, gliding } from './utils/glide'
 import { stage as live } from './scenes/stage'
 import { set, useStore } from './store'
 import './tour.css'
@@ -26,11 +28,10 @@ const levelAt = n => 5 + (n-1)*.32
 const chapters = ['The Hotel','Dining','Suites','Penthouse','Rooftop']
 const targets = [0, 2.55, levelAt(11), levelAt(50), roofStop]
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const move = top => window.scrollTo({top,behavior: reduced.matches ? 'instant':'smooth'})
 
 function Scenery({inside,poolside,three,onFloor}) {
-  return <div className={'scenery'+(three==='live'?' live':'')} aria-hidden="true">
-    <div className="tower"/>
+  return <div className={'scenery'+(three?' real':'')+(three==='live'?' live':'')} aria-hidden="true">
+    <div className="tower"/>{/* photograph, only for devices without 3D */}
     {three && <Suspense fallback={null}><Stage3D onFloor={onFloor}/></Suspense>}
     <div className="arrival">
       <div className="dining"/>
@@ -62,7 +63,7 @@ export default function App(){
   const floor=Math.min(50,Math.max(1,1+Math.round((t-5)/.32)))
   const suite=floors[floor]
   const chapter=t<1.85?0:t<4.65?1:rooftop?4:floor>=46?3:2
-  const kind=floor>=46?'penthouse':floor>10?'suite':'room'
+  const kind=kindOf(floor)
   const units=()=>track.current.offsetHeight
   useEffect(()=>{
     fetchFloorsCatalog().then(data=>{
@@ -72,18 +73,20 @@ export default function App(){
     const slider=track.current.querySelector('.lift input')
     let warmed=false
     let frame=0, height=units(), lastStop=''
-    let visual=window.scrollY/height, previous=0
+    let visual=window.scrollY/height, speed=0, previous=0
     function paint(now=performance.now()){
       frame=0
       const target=Math.max(0,window.scrollY/height)
       const dt=Math.min(50,Math.max(1,now-previous))
       previous=now
-      const gap=target-visual
-      // Ease wheel steps over time, independent of display refresh rate.
-      if(reduced.matches || Math.abs(gap)<.0004 || Math.abs(gap)>1.25 || slider.matches(':active')){
+      // A critically damped spring: speed carries over between wheel steps instead of jumping, whatever the refresh rate.
+      if(reduced.matches || gliding() || (Math.abs(target-visual)<.0008 && Math.abs(speed)<.004)){
         visual=target
+        speed=0
       }else{
-        visual+=gap*(1-Math.exp(-dt/58))
+        const pull=slider.matches(':active')?20:12.5, lag=visual-target, push=(speed+pull*lag)*dt/1000, fade=Math.exp(-pull*dt/1000)
+        visual=target+(lag+push)*fade
+        speed=(speed-pull*push)*fade
         update()
       }
       const time=sceneTime(visual)
@@ -104,7 +107,7 @@ export default function App(){
     }
     function update(){
       if(!frame){
-        if(performance.now()-previous>90)previous=performance.now()-16
+        if(performance.now()-previous>90)previous=performance.now()-8
         frame=requestAnimationFrame(paint)
       }
     }
@@ -122,7 +125,7 @@ export default function App(){
       cancelAnimationFrame(frame)
     }
   },[])
-  function jump(time){setMenu(false);move(scrollTime(time)*units())}
+  function jump(time){setMenu(false);glide(scrollTime(time)*units(),units())}
   function book(n){
     setRoom(null)
     setChoice(n)

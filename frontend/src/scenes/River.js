@@ -1,6 +1,6 @@
 import { Color, PlaneGeometry, RepeatWrapping, UniformsUtils, Vector3 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { RIVER } from './dimensions'
+import { REFLECT_LAYER, RIVER } from './dimensions'
 
 const shader = {
   name: 'Danube',
@@ -24,13 +24,15 @@ const shader = {
     }`,
 }
 export default class River {
-  constructor(waves, w, h, scale) {
+  constructor(waves, scale) {
     waves.wrapS = waves.wrapT = RepeatWrapping
     this.scale = scale
-    this.mesh = new Reflector(new PlaneGeometry(7000, 7000), { shader: { ...shader, uniforms: UniformsUtils.clone(shader.uniforms) }, clipBias: .02, multisample: 0, textureWidth: Math.round(w * scale), textureHeight: Math.round(h * scale) })
-    this.mesh.rotation.x = -Math.PI / 2; this.mesh.position.y = RIVER; this.u = this.mesh.material.uniforms; this.u.waves.value = waves
+    this.mesh = new Reflector(new PlaneGeometry(7000, 7000), { shader: { ...shader, uniforms: UniformsUtils.clone(shader.uniforms) }, clipBias: .02, multisample: 0, textureWidth: 2, textureHeight: 2 })
+    const mirror = this.mesh.getReflectionCamera; this.mesh.getReflectionCamera = function (camera) { const c = mirror.call(this, camera); c.layers.set(REFLECT_LAYER); return c } // only the large shapes
+    this.mesh.renderOrder = 1.5; this.mesh.rotation.x = -Math.PI / 2; this.mesh.position.y = RIVER; this.u = this.mesh.material.uniforms; this.u.waves.value = waves
   }
-  resize(w, h) { this.mesh.getRenderTarget().setSize(Math.round(w * this.scale), Math.round(h * this.scale)) }
+  /** Follows the size of the drawing; does nothing when it already fits. */
+  fit(w, h) { this.mesh.getRenderTarget().setSize(Math.max(2, Math.round(w * this.scale)), Math.max(2, Math.round(h * this.scale))) }
   update(a, haze) {
     this.u.deep.value.copy(a.ambient).multiply(new Color(.075, .125, .105)); this.u.haze.value.copy(haze); this.u.sunDir.value.copy(a.sunDir); this.u.sunLight.value.copy(a.sunColor).multiplyScalar(a.sun)
   }
