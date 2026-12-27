@@ -1,0 +1,22 @@
+{
+  "roomBookings": [
+    {
+      "code": "AUR-GFGWWX",
+      "floor": 6,
+      "tier": "Atelier Deluxe",
+      "checkIn": "2026-12-31",
+      "checkOut": "2027-01-14",
+      "nights": 14,
+      "guests": 2,
+      "nightlyRate": 100,
+      "subtotal": 1400,
+      "taxes": 196,
+      "total": 1596,
+      "guestName": "Ishaan Oberoi",
+      "guestEmail": "ishaanoberoi04@gmail.com",
+      "specialRequest": "",
+      "createdAt": "2026-12-26T15:51:17.501Z"
+    }
+  ],
+  "restaurantReservations": []
+}

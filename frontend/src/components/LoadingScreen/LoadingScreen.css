@@ -1,0 +1,5 @@
+.preparing{position:absolute;left:50%;bottom:5.5svh;translate:-50% 0;display:grid;gap:10px;justify-items:center;z-index:4;pointer-events:none;font:500 11px/1 'Plus Jakarta Sans',Arial,sans-serif;letter-spacing:.08em;color:#fff}
+.preparing i{display:block;width:170px;height:2px;background:#ffffff33;overflow:hidden;border-radius:2px}
+.preparing b{display:block;height:100%;background:#ffcb6b;transform-origin:left;transition:transform .4s}
+.suite-view .preparing{bottom:50%}
+@media(max-width:820px){.stage .preparing{bottom:22svh}}

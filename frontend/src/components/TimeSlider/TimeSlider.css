@@ -1,0 +1,16 @@
+.sunlight{width:min(430px,86vw);padding:13px 24px 11px;border-radius:26px;background:#0b0c0ec7;border:1px solid #ffffff24;backdrop-filter:blur(14px);color:#fff}
+.sunlight-time{display:flex;justify-content:space-between;align-items:baseline}
+.sunlight-time output{font:400 25px/1 var(--serif);letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums}
+.sunlight-time span,.sunlight-ends{font:500 10px/1 'Plus Jakarta Sans',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d9cdb9}
+.sunlight-track{position:relative;height:34px;margin-top:2px}
+.sunlight-track:before,.sunlight-fill{content:'';position:absolute;top:50%;left:0;height:3px;margin-top:-1.5px;border-radius:3px;background:#ffffff2e;width:100%}
+.sunlight-fill{width:calc(var(--at)*100%);background:linear-gradient(90deg,#ff9f4d,#ffc857)}
+.sunlight-sun{position:absolute;top:50%;left:calc(var(--at)*100%);width:30px;height:30px;margin:-15px;border-radius:50%;display:grid;place-items:center;background:#ffc65c;color:#3a2203;box-shadow:0 2px 12px #0006;transition:scale .25s}
+.sunlight-track:hover .sunlight-sun,.sunlight-track:focus-within .sunlight-sun{scale:1.12}
+.sunlight-track input{position:absolute;inset:0 -15px;width:calc(100% + 30px);opacity:0;cursor:grab;touch-action:none;margin:0}
+.sunlight-track input:active{cursor:grabbing}
+.sunlight-track:focus-within{outline:2px solid #ffc65c;outline-offset:3px;border-radius:12px}
+.sunlight-track:not(:has(:focus-visible)):focus-within{outline:none}
+.sunlight-ends{display:flex;justify-content:space-between;font-size:9px;color:#ffffff8a;margin-top:1px}
+.sunlight-ends span:nth-child(2){translate:-4% 0}
+@media(max-width:600px){.sunlight{padding:10px 22px 9px}.sunlight-time output{font-size:21px}}
