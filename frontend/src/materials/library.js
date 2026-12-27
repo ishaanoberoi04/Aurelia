@@ -1,15 +1,18 @@
-import { AddEquation, Color, CustomBlending, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, ShaderChunk, Vector3 } from 'three'
+import { AddEquation, Color, CustomBlending, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, ShaderChunk, Vector2, Vector3 } from 'three'
 import { loadTexture } from '../utils/loaders'
 
 // Shared by every material, so a change of time is a handful of uniform writes.
 export const env = {
   uLamps: { value: 0 }, uWarm: { value: new Color('#ffb572') }, uSunDir: { value: new Vector3(0, 1, 0) }, uSunLight: { value: new Color() },
+  uFocus: { value: new Vector2() }, // chosen floor, strength
   uProbe: { value: new Vector3() }, uSuite: { value: new Vector3() },
+  uBoxLo: { value: Array.from({ length: 6 }, () => new Vector3()) }, uBoxHi: { value: Array.from({ length: 6 }, () => new Vector3()) }, // inner boxes of the opened layout's rooms
 }
 // tex: texture set, r: roughness multiplier, n: normal strength, turn: texture rotation
 const SPEC = {
-  herringbone: { tex: 'herringbone', turn: Math.PI / 4, n: .8, color: [1.08, 1.18, 1.30] }, travertine: { tex: 'travertine', n: .7 }, walnut: { tex: 'walnut', n: .7, color: [1.22, 1.42, 1.62] }, plaster: { tex: 'plaster', n: .5 },
+  herringbone: { tex: 'herringbone', turn: Math.PI / 4, n: .8, color: [1.08, 1.18, 1.30] }, travertine: { tex: 'travertine', n: .7 }, oak: { tex: 'oak', n: .7 }, marble: { tex: 'marble', n: .3 }, nero: { tex: 'nero', n: .3 }, walnut: { tex: 'walnut', n: .7, color: [1.22, 1.42, 1.62] }, plaster: { tex: 'plaster', n: .5 },
   boucle: { tex: 'boucle', n: 1.3, sheen: '#fff3e0', sheenR: .7 }, rug: { tex: 'rug', n: 1.5 }, linen: { tex: 'linen', n: .8, sheen: '#ffffff', sheenR: .8 }, curtain: { tex: 'curtain', n: .8, side: DoubleSide },
+  ink: { tex: 'velvet', n: .7, color: [.16, .40, 2.6], sheen: '#8fb4d6', sheenR: .4 },
   velvet: { tex: 'velvet', n: .7, sheen: '#c9cf7a', sheenR: .35 }, stone: { tex: 'stone', n: .6 }, paving: { tex: 'paving', n: .8 }, grass: { tex: 'grass' }, deck: { tex: 'deck' }, quay: { tex: 'quay' }, leather: { tex: 'leather', only: 'map', r: .55 },
   bronze: { tex: 'bronze', only: 'nor_arm', color: '#7a5a3e', metal: 1, n: .5 }, brass: { tex: 'bronze', only: 'nor_arm', color: '#c79a5e', metal: 1, r: .8, n: .5 },
   steel: { color: '#c4c4c2', metal: 1, r: .28 }, mirror: { color: '#e8e8e6', metal: 1, r: .02 }, dark: { color: '#1b1918', r: .55 }, black: { color: '#0b0b0c', r: .09 },
@@ -17,7 +20,8 @@ const SPEC = {
   room_wall: { color: '#cdb594', r: .9, side: DoubleSide }, room_ceiling: { color: '#e4d3b8', r: .95, side: DoubleSide }, asphalt: { color: '#3b3937', r: .9 }, pool: { color: '#1b8ea0', r: .06 },
   pale: { color: '#cfc0a3', r: .85 }, roof: { color: '#574339', r: .85 }, copper: { color: '#6f9382', r: .6 }, ground: { color: '#40492c', r: 1 }, hill: { color: '#2e4022', r: 1 }, hillfar: { color: '#3d4c3a', r: 1 },
 }
-const GLOW = { glow_led: 5.5, glow_strip: 3.2, glow_spot: 9, glow_ring: 5, glow_bulb: 7, glow_lamp: 4.6, glow_shade: 2.0, glow_cove: 3.4, glow_city: 1.6 }
+const GLOW = { glow_led: 5.5, glow_strip: 3.2, glow_spot: 9, glow_ring: 5, glow_bulb: 7, glow_lamp: 4.6, glow_shade: 2.0, glow_cove: 3.4, glow_city: 1.6, glow_fire: 6, glow_globe: 2.4 }
+const TONE = { glow_city: '#ffb35c', glow_fire: '#ff7a24', glow_globe: '#ffcf9a' }
 
 // Evening light seen through the glass: every room has its own level and tone, brighter near the ceiling, with pools under the downlights.
 const ROOM_LIGHT = /* glsl */`{
@@ -39,7 +43,7 @@ const FACADE_LIGHT = /* glsl */`{
 
 /** One onBeforeCompile for all shading extras; `key` keeps programs shared between materials. */
 export function extend(m, o = {}) {
-  const f = { night: o.night || 0, up: !!o.uplight, city: !!o.city, suite: !!o.suite, leaf: !!o.leaf, glass: !!o.glass, thin: !!o.thin, room: !!o.room, facade: !!o.facade }, key = JSON.stringify({ ...f, night: f.night > 0 })
+  const f = { night: o.night || 0, up: !!o.uplight, city: !!o.city, suite: !!o.suite, leaf: !!o.leaf, glass: !!o.glass, thin: !!o.thin, room: !!o.room, facade: !!o.facade, levels: !!o.levels }, key = JSON.stringify({ ...f, night: f.night > 0 })
   const uNight = { value: f.night }
   m.userData.night = uNight; m.customProgramCacheKey = () => key
   m.onBeforeCompile = s => {
@@ -54,7 +58,12 @@ export function extend(m, o = {}) {
         wp = instanceMatrix * wp;
       #endif
       vW = ( modelMatrix * wp ).xyz;`)
-    g = g.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vH; uniform float uLamps, uNight; uniform vec3 uWarm, uSunDir, uSunLight, uProbe, uSuite;')
+    // Emphasis on one floor of the tower: every other level is dimmed.
+    if (f.levels) {
+      v = v.replace('#include <common>', '#include <common>\nattribute vec4 level; uniform vec2 uFocus; varying float vDim;').replace('#include <project_vertex>', '#include <project_vertex>\nvDim = abs( level.x - uFocus.x ) < .5 ? 0. : uFocus.y * .38;')
+      g = g.replace('#include <common>', '#include <common>\nvarying float vDim;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix( vec3( 1. ), vec3( .109, .127, .162 ), vDim );')
+    }
+    g = g.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vH; uniform float uLamps, uNight; uniform vec3 uWarm, uSunDir, uSunLight, uProbe, uSuite, uBoxLo[ 6 ], uBoxHi[ 6 ];')
     // Warm artificial light on surfaces that sit inside lit rooms or under façade lighting.
     if (f.night) g = g.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       ${f.room ? ROOM_LIGHT : f.up ? UPLIGHT : f.facade ? FACADE_LIGHT : 'totalEmissiveRadiance += diffuseColor.rgb * uWarm * ( uLamps * uNight );'}`)
@@ -79,9 +88,11 @@ export function extend(m, o = {}) {
         #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
         {
           vec3 r = reflect( - geometryViewDir, geometryNormal ); r = normalize( mix( r, geometryNormal, pow4( material.roughness ) ) );
-          r = transformDirectionByInverseViewMatrix( r, viewMatrix ); vec3 q = vW - uSuite; bool bed = q.x > 7.38;
-          vec3 lo = bed ? vec3( 7.45, 0., -10.4 ) : vec3( .1, 0., -10.4 ), hi = bed ? vec3( 12.95, 2.75, 0. ) : vec3( 7.3, 2.75, 0. );
-          if ( all( greaterThan( q, lo - .3 ) ) && all( lessThan( q, hi + .3 ) ) ) { vec3 m = max( ( hi - q ) / r, ( lo - q ) / r ); r = q + r * max( 0., min( min( m.x, m.y ), m.z ) ) - uProbe; }
+          r = transformDirectionByInverseViewMatrix( r, viewMatrix ); vec3 q = vW - uSuite;
+          for ( int i = 0; i < 6; i ++ ) {
+            vec3 lo = uBoxLo[ i ], hi = uBoxHi[ i ];
+            if ( all( greaterThan( q, lo - .1 ) ) && all( lessThan( q, hi + .1 ) ) ) { vec3 m = max( ( hi - q ) / r, ( lo - q ) / r ); r = q + r * max( 0., min( min( m.x, m.y ), m.z ) ) - uProbe; break; }
+          }
           float openness = 1.;
           #ifdef USE_LIGHTMAP
             openness = clamp( dot( irradiance, vec3( .33 ) ) * 1.5 + .12, 0., 1. );
@@ -108,15 +119,15 @@ export async function createMaterial(name, o = {}) {
   if (name.startsWith('glass')) return glass(name === 'glass_tower' ? { opacity: .34, tint: '#0a1416' } : name === 'glass_rail' ? { opacity: .10, tint: '#16211f' } : { opacity: .02 })
   if (name in GLOW) {
     const m = new MeshStandardMaterial({ color: '#e9ddc8', roughness: .8 }); m.name = name
-    m.emissive.set(name === 'glow_city' ? '#ffb35c' : '#ffb671'); m.userData.glow = GLOW[name] * (o.glow ?? 1); m.emissiveIntensity = 0
+    m.emissive.set(TONE[name] || '#ffb671'); m.userData.glow = GLOW[name] * (o.glow ?? 1); m.emissiveIntensity = 0
     return o.suite ? extend(m, { suite: true }) : m
   }
-  const s = SPEC[name] || { color: '#999999', r: .8 }, only = s.only || 'map_nor_arm', P = {}
+  const s = SPEC[name] || { color: '#999999', r: .8 }, only = s.only || 'map_nor_arm', P = {}, own = []
   const [map, nor, arm] = await Promise.all(['map', 'nor', 'arm'].map(k => s.tex && only.includes(k) ? loadTexture(`${s.tex}_${k}`, k === 'map') : null))
-  const T = t => { if (!t || !s.turn) return t; const c = t.clone(); c.rotation = s.turn; return c }
+  const T = t => { if (!t || !s.turn) return t; const c = t.clone(); c.rotation = s.turn; own.push(c); return c }
   if (map) P.map = T(map); if (nor) P.normalMap = T(nor); if (arm) { P.roughnessMap = T(arm); if (s.metal) P.metalnessMap = P.roughnessMap }
   const rich = s.sheen && o.suite, m = new (rich ? MeshPhysicalMaterial : MeshStandardMaterial)({ ...P, color: Array.isArray(s.color) ? new Color(...s.color) : s.color || '#ffffff', roughness: s.r ?? 1, metalness: s.metal || 0, side: s.side ?? 0 })
-  m.name = name; if (nor) m.normalScale.setScalar(s.n ?? 1)
+  m.name = name; m.userData.own = own; if (nor) m.normalScale.setScalar(s.n ?? 1)
   if (rich) { m.sheen = .35; m.sheenColor.set(s.sheen); m.sheenRoughness = s.sheenR }
   return extend(m, o)
 }

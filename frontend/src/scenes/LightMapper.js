@@ -3,8 +3,8 @@ import { loadImage, loadJSON } from '../utils/loaders'
 
 const KEYS = [6.4, 8, 9.5, 11, 12.5, 14, 15.5, 17, 18.6] // hours with a Cycles bounce-light bake
 /** Blends the baked bounce light for the current time into one irradiance map the materials can read. */
-export async function createLightMapper(renderer, size) {
-  const names = ['sky', 'lamps', ...KEYS.map(String)], [scale, ...maps] = await Promise.all([loadJSON('/lightmaps/scale.json'), ...names.map(n => loadImage(`/lightmaps/${n}.webp`))])
+export async function createLightMapper(renderer, size, kind) {
+  const names = ['sky', 'lamps', ...KEYS.map(String)], [scale, ...maps] = await Promise.all([loadJSON(`/lightmaps/${kind}/scale.json`), ...names.map(n => loadImage(`/lightmaps/${kind}/${n}.webp`))])
   const tex = Object.fromEntries(names.map((n, i) => [n, maps[i]])), V = v => ({ value: v })
   const target = new WebGLRenderTarget(size, size, { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter }); target.texture.channel = 1
   const u = { sky: V(tex.sky), lamps: V(tex.lamps), a: V(null), b: V(null), mixAB: V(0), kSky: V(new Color()), kLamps: V(new Color()), kA: V(new Color()), kB: V(new Color()) }

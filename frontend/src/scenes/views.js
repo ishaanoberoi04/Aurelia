@@ -1,30 +1,23 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
-import { FLOORS, FRONT, ROOF, SLIDE, SUITE, floorY } from './dimensions'
+import { FLOORS, FRONT, ROOF, SLIDE, floorY } from './dimensions'
+import { LAYOUTS, kindOf } from './layouts'
 
 const v = (x, y, z) => new Vector3(x, y, z)
-// Suite rooms in plan metres (x across the façade, d back from the glass), eye height 1.5 m; `eye` is how far vision opens up in that spot.
-const at = (x, d, y = 1.5) => v(x, y, -d)
-export const ROOMS = [
-  { name: 'Overview' },
-  { name: 'Living', from: at(2.05, 5.35, 1.62), to: at(5.3, 1.4, .72), fov: 68, eye: 1.15, zone: 'living' },
-  { name: 'Dining', from: at(6.55, 7.35, 1.55), to: at(2.6, 5.2, .95), fov: 62, eye: 1.25, zone: 'living' },
-  { name: 'Kitchen', from: at(1.25, 6.75, 1.55), to: at(5.0, 9.3, 1.0), fov: 62, eye: 1.9, zone: 'living' },
-  { name: 'Bedroom', from: at(12.35, 5.05), to: at(8.3, 1.5, .72), fov: 66, zone: 'bedroom' },
-  { name: 'Bathroom', from: at(8.35, 6.5, 1.55), to: at(11.7, 8.7, .85), fov: 68, zone: 'bath' },
-  { name: 'Balcony', from: at(8.6, -.55, 1.55), to: at(3.2, -2.6, 1.1), fov: 62, eye: .8, zone: 'balcony' },
-]
-const DOOR = [at(6.7, 4.98), at(8.2, 4.98)], PORTAL = [at(10.4, 5.2), at(10.4, 6.5)], GLASS = [at(2.8, 1.0), at(2.8, -.9)]
-/** A walkable route between two rooms, through real doorways. */
-export function route(a, b) {
-  const out = [], leave = { living: [], bedroom: [DOOR[1], DOOR[0]], bath: [PORTAL[1], PORTAL[0], DOOR[1], DOOR[0]], balcony: [GLASS[1], GLASS[0]] }
-  const A = leave[a.zone], B = leave[b.zone]
-  if (a.zone === b.zone) return curve([a.from, b.from])
-  if (a.zone === 'bedroom' && b.zone === 'bath') out.push(...PORTAL); else if (a.zone === 'bath' && b.zone === 'bedroom') out.push(PORTAL[1], PORTAL[0]); else out.push(...A, ...[...B].reverse())
-  return curve([a.from, ...out, b.from])
+const vec = p => p && v(...p)
+/** Viewpoints of each layout, as vectors local to it. */
+export const ROOMS = Object.fromEntries(Object.entries(LAYOUTS).map(([kind, l]) => [kind, l.rooms.map(r => ({ ...r, from: vec(r.from), to: vec(r.to) }))]))
+/** A walkable route between two rooms, through the real doorways: breadth-first over the zones they join. */
+export function route(kind, a, b) {
+  const seen = new Map([[a.zone, []]]), queue = [a.zone]
+  while (queue.length && !seen.has(b.zone)) {
+    const z = queue.shift()
+    for (const [p, q, m, n] of LAYOUTS[kind].gates) for (const [from, to, near, far] of [[p, q, m, n], [q, p, n, m]]) if (from === z && !seen.has(to)) { seen.set(to, [...seen.get(z), vec(near), vec(far)]); queue.push(to) }
+  }
+  return curve([a.from, ...(seen.get(b.zone) || []), b.from])
 }
 const curve = p => new CatmullRomCurve3(p.map(q => q.clone()), false, 'centripetal')
 
-export const cutawayTarget = floor => v(SUITE.x + SUITE.width / 2, floorY(floor) + .2, FRONT + SLIDE - 4.6)
+export const cutawayTarget = floor => { const l = LAYOUTS[kindOf(floor)]; return v(l.x + l.width / 2, floorY(floor) + .2, FRONT + SLIDE - 4.6) }
 
 const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x) }
 // Key poses along the scroll journey: position, look-at, field of view and sideways lens shift.

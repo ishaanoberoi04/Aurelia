@@ -121,7 +121,7 @@ option{background:#111;color:#fff}
 .podium{position:absolute;top:99%;width:108%;left:-4%;height:220%;background:#2e241e url(/door.webp) center 86%/100% 187% no-repeat;box-shadow:0 -5px 26px #0d0c0b}
 .podium div{position:absolute;inset:0;background:linear-gradient(#110e0ad9,transparent 28%,#180f0738),linear-gradient(90deg,#15121173,transparent 22% 78%,#15121173)}
 .skyline{position:absolute;inset:0;background:url(/tower.webp) left bottom/210% 265%}
-.arrival{visibility:hidden;overflow:hidden;z-index:2}
+.arrival{transform:translateY(101%);overflow:hidden;z-index:2}
 .shade{z-index:3}
 .facade{will-change:transform;isolation:isolate}
 .arrival,.gates,.dining,.left-door,.right-door{will-change:transform}
@@ -170,7 +170,7 @@ option{background:#111;color:#fff}
 
 
 .pool,.poolside{position:absolute;inset:0;background:center/cover no-repeat}
-.pool{background-image:url(/rooftop.webp);visibility:hidden;will-change:transform;z-index:2}
+.pool{background-image:url(/rooftop.webp);transform:translateY(101%);will-change:transform;z-index:2}
 .poolside{background-image:url(/poolside.webp);opacity:0;transform:scale(1.045);transition:opacity .6s,transform 1s}
 .poolside.active{opacity:1;transform:none}
 :root{--accent:#f4f4f4;--ink:#fcfcfc;--surface:#090909;--ease:cubic-bezier(.2,.72,.25,1)}

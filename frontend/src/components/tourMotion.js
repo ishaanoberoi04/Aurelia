@@ -45,7 +45,8 @@ export function createMotion(stage) {
     intro.style.visibility=t>.72?'hidden':'visible'
     intro.style.transform=translate(-Math.min(1,t)*22*travel)
     ui.style.opacity=1-smooth((t-22.29)/.42)
-    arrival.style.visibility=t>1.91&&t<5?'visible':'hidden'
+    // Photographs wait just below the stage rather than hidden, so the browser keeps them ready to draw.
+    if(!(t>1.91&&t<5)){ arrival.style.opacity=1; arrival.style.transform=translate(101) }
     if(t>1.91&&t<5){
       arrival.style.opacity=smooth((t-1.91)/.40)
       arrival.style.transform=translate(100*rise+(1-approach)*14*travel)
@@ -59,7 +60,7 @@ export function createMotion(stage) {
     facade.style.visibility=t>4 && ascend<1?'visible':'hidden'
     if(t>4 && ascend<1)
     stack.style.transform=translate(position*100-(1-rise)*59+ascend*108)
-    pool.style.visibility=t>20.87&&t<23.18?'visible':'hidden'
+    if(!(t>20.87&&t<23.18)){ pool.style.opacity=1; pool.style.transform=translate(101) }
     if(t>20.87&&t<23.18){
       pool.style.opacity=1-smooth((t-22.35)/.53)
       pool.style.transform=translate((ascend-1)*100)+' scale('+(1+.10*travel*(1-ascend)+.09*travel*smooth((t-21.7)/.6)*(1-retreat))+')'
