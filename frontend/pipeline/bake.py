@@ -20,7 +20,7 @@ if KIND == 'sky':
     nt.links.new(tc.outputs['Generated'], sp.inputs[0]); nt.links.new(sp.outputs['Z'], mr.inputs['Value']); mr.inputs['From Min'].default_value = -.12; mr.inputs['From Max'].default_value = .05; mr.inputs['To Min'].default_value = .28; mr.inputs['To Max'].default_value = 1; nt.links.new(mr.outputs[0], bg.inputs[1]); bg.inputs[0].default_value = (1, 1, 1, 1)
 elif KIND != 'lamps':
     d = sun(float(KIND))[0]; s = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); s.data.energy = 1; s.data.angle = .012; sc.collection.objects.link(s); s.rotation_euler = Vector((d[0], -d[2], d[1])).to_track_quat('Z', 'Y').to_euler()
-sc.render.engine = 'CYCLES'; c = sc.cycles; c.samples = SPP; c.use_denoising = False; c.max_bounces = c.diffuse_bounces = 7; c.glossy_bounces = 2; c.sample_clamp_indirect = 4; c.caustics_reflective = False; sc.render.threads_mode = 'FIXED'; sc.render.threads = 10
+sc.render.engine = 'CYCLES'; c = sc.cycles; c.samples = SPP; c.use_denoising = False; c.max_bounces = c.diffuse_bounces = 7; c.glossy_bounces = 2; c.sample_clamp_indirect = 4; c.caustics_reflective = False; sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get("BAKE_THREADS", 10))
 b.data.uv_layers.active = b.data.uv_layers['lm']; bpy.ops.object.select_all(action='DESELECT'); b.select_set(True); bpy.context.view_layer.objects.active = b
 t = time.time(); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'} if KIND not in ('sky', 'lamps') else {'DIRECT', 'INDIRECT'}, margin=0, use_clear=True, uv_layer='lm')
 a = np.empty(SIZE*SIZE*4, np.float32); im.pixels.foreach_get(a); a = a.reshape(SIZE, SIZE, 4)[::-1]
