@@ -5,7 +5,7 @@ from sun import sun
 SRC, OUT, KIND, SIZE, SPP = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
 bpy.ops.wm.open_mainfile(filepath=SRC); sc = bpy.context.scene; bpy.data.objects.remove(bpy.data.objects['glass'])
 if 'caps' in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects['caps'])
-STR = dict(glow_cove=9, glow_strip=5, glow_spot=60, glow_ring=16, glow_bulb=30, glow_lamp=26, glow_shade=7, glow_fire=22)
+STR = dict(glow_cove=9, glow_strip=5, glow_spot=60, glow_ring=16, glow_bulb=30, glow_lamp=26, glow_shade=7, glow_fire=22, glow_globe=8)
 b = bpy.data.objects['baked']; im = bpy.data.images.new('b', SIZE, SIZE, float_buffer=True, is_data=True)
 for m in bpy.data.materials:
     p = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
